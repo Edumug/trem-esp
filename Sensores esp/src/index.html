@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Controle do Trem</title>
+  <style>
+    body { font-family: system-ui, sans-serif; display: flex; flex-direction: column;
+           align-items: center; justify-content: center; min-height: 100vh; margin: 0;
+           background: #f4f4f5; color: #18181b; }
+    #status { font-size: 1.5rem; margin-bottom: .5rem; }
+    #parada { margin-bottom: 1.5rem; color: #52525b; min-height: 1.2em; }
+    button { font-size: 1.25rem; padding: .9rem 2.5rem; border: 0; border-radius: .6rem;
+             background: #16a34a; color: #fff; cursor: pointer; }
+    button:disabled { background: #a1a1aa; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div id="status">Conectando...</div>
+  <div id="parada"></div>
+  <button id="iniciar" disabled>Iniciar</button>
+
+  <script>
+    const DB_URL = "https://esp32-projeto-d4be1-default-rtdb.firebaseio.com";
+
+    const elStatus = document.getElementById("status");
+    const elParada = document.getElementById("parada");
+    const botao = document.getElementById("iniciar");
+
+    async function atualizar() {
+      try {
+        const r = await fetch(`${DB_URL}/trem.json`);
+        const d = await r.json() || {};
+        const parado = d.status === "parado";
+        elStatus.textContent = parado ? "Trem parado" : "Trem andando";
+        elParada.textContent = parado && d.parada ? `Parou na parada ${d.parada}` : "";
+        botao.disabled = !parado || d.iniciar === true;
+      } catch (e) {
+        elStatus.textContent = "Sem conexão com o Firebase";
+        botao.disabled = true;
+      }
+    }
+
+    botao.addEventListener("click", async () => {
+      botao.disabled = true;
+      await fetch(`${DB_URL}/iniciar.json`.replace("/iniciar", "/trem/iniciar"), {
+        method: "PUT",
+        body: "true"
+      });
+    });
+
+    atualizar();
+    setInterval(atualizar, 1000);
+  </script>
+</body>
+</html>
